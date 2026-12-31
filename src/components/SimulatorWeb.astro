@@ -8,6 +8,9 @@ interface Props {
 
 const { lang } = Astro.props;
 const isEn = lang === 'en';
+const gformActionUrl =
+  'https://docs.google.com/forms/d/e/1FAIpQLSdmR5xTskGuvl6jUk6PzAc7FgE5FKdEYAekHiTg7AeXORFGSw/formResponse';
+const gformEmailEntry = 'entry.1330807271';
 
 const copy = isEn ? {
   boot1: 'TJAL PRODUCCIONES',
@@ -86,7 +89,13 @@ const copy = isEn ? {
   smokeText: 'This web version supports up to 3 active purchases simultaneously. Do you need to track more purchases or receive alerts before each closing date?',
   smokeVoteBtn: '[ VOTE FOR MORE CAPACITY + ]',
   smokeVotedTitle: '[ VOTE REGISTERED — THANK YOU [OK] ]',
-  smokeVotedSub: 'Your vote helps us prioritize expanding local capacity and adding reminders in future versions.',
+  smokeEmailPrompt: 'Leave your email if you want to be notified when we expand this feature:',
+  smokeEmailPlaceholder: 'your@email.com',
+  smokeEmailSend: '[ NOTIFY ME ]',
+  smokeEmailSending: '[ SENDING... ]',
+  smokeEmailInvalid: '[!] ERROR: Enter a valid email address.',
+  smokeEmailSaved: '[ EMAIL REGISTERED — THANK YOU [OK] ]',
+  smokeEmailError: '[!] Could not send right now. Please try again in a moment.',
 } : {
   boot1: 'TJAL PRODUCCIONES',
   bootCopy: 'Copyright 2026 TJAL Producciones. All rights reserved.',
@@ -164,7 +173,13 @@ const copy = isEn ? {
   smokeText: 'Esta versión web admite hasta 3 compras activas simultáneamente. ¿Necesitás gestionar más compras o recibir avisos antes de cada cierre?',
   smokeVoteBtn: '[ VOTAR POR MÁS CAPACIDAD + ]',
   smokeVotedTitle: '[ VOTO REGISTRADO — GRACIAS [OK] ]',
-  smokeVotedSub: 'Tu voto nos ayuda a priorizar la ampliación de capacidad y los recordatorios en próximas versiones.',
+  smokeEmailPrompt: 'Dejanos tu correo si querés enterarte cuando ampliemos esta función:',
+  smokeEmailPlaceholder: 'tu@correo.com',
+  smokeEmailSend: '[ AVISARME ]',
+  smokeEmailSending: '[ ENVIANDO... ]',
+  smokeEmailInvalid: '[!] ERROR: Ingresá un correo electrónico válido.',
+  smokeEmailSaved: '[ CORREO REGISTRADO — GRACIAS [OK] ]',
+  smokeEmailError: '[!] No pudimos enviarlo ahora. Intentá nuevamente en unos segundos.',
 };
 ---
 
@@ -407,7 +422,34 @@ const copy = isEn ? {
       </div>
       <div id="smoke-voted-wrap" class="smoke-email-wrap" hidden>
         <p class="smoke-voted-msg ok">{copy.smokeVotedTitle}</p>
-        <p class="smoke-email-label">{copy.smokeVotedSub}</p>
+        <form id="smoke-email-form" class="smoke-email-form" novalidate>
+          <label for="input-smoke-email" class="smoke-email-label">{copy.smokeEmailPrompt}</label>
+          {/* Campo honeypot invisible para frenar bots */}
+          <input
+            type="text"
+            id="input-smoke-hp"
+            name="company_website"
+            class="hp-field"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+          />
+          <div class="smoke-email-row">
+            <input
+              type="email"
+              id="input-smoke-email"
+              class="terminal-input"
+              placeholder={copy.smokeEmailPlaceholder}
+              autocomplete="email"
+              required
+            />
+            <button type="submit" class="btn-outline" id="btn-smoke-email-send">
+              {copy.smokeEmailSend}
+            </button>
+          </div>
+          <p id="smoke-email-error" class="sim-error" role="alert" hidden></p>
+          <p id="smoke-email-feedback" class="console-feedback ok" hidden>{copy.smokeEmailSaved}</p>
+        </form>
       </div>
     </div>
 
@@ -463,7 +505,7 @@ const copy = isEn ? {
   </div>
 </section>
 
-<script define:vars={{ isEn, copy }}>
+<script define:vars={{ isEn, copy, gformActionUrl, gformEmailEntry }}>
   (() => {
     const STORAGE_KEY = 'cuoteando_purchases_v1';
     const SMOKE_KEY = 'cuoteando_capacity_vote_v1';
@@ -539,6 +581,12 @@ const copy = isEn ? {
     const smokeVoteWrap = document.getElementById('smoke-vote-wrap');
     const btnSmokeVote = document.getElementById('btn-smoke-vote');
     const smokeVotedWrap = document.getElementById('smoke-voted-wrap');
+    const smokeEmailForm = document.getElementById('smoke-email-form');
+    const inputSmokeEmail = document.getElementById('input-smoke-email');
+    const inputSmokeHp = document.getElementById('input-smoke-hp');
+    const btnSmokeEmailSend = document.getElementById('btn-smoke-email-send');
+    const smokeEmailError = document.getElementById('smoke-email-error');
+    const smokeEmailFeedback = document.getElementById('smoke-email-feedback');
 
     // Formateador de moneda
     const fmtCurrency = (num) => {
@@ -922,6 +970,11 @@ const copy = isEn ? {
           smokeVoteWrap.hidden = true;
           smokeVotedWrap.hidden = false;
         }
+        if (saved.emailSubmitted) {
+          inputSmokeEmail.disabled = true;
+          btnSmokeEmailSend.disabled = true;
+          smokeEmailFeedback.hidden = false;
+        }
       } catch {
         // ignore
       }
@@ -1012,7 +1065,7 @@ const copy = isEn ? {
       }
     });
 
-    // Smoke Test: Votar por más capacidad (trackeado en Analytics)
+    // Smoke Test: Votar por más capacidad + Email opcional a Google Forms
     btnSmokeVote?.addEventListener('click', () => {
       try {
         const prev = JSON.parse(localStorage.getItem(SMOKE_KEY) || '{}');
@@ -1030,7 +1083,83 @@ const copy = isEn ? {
       }
       smokeVoteWrap.hidden = true;
       smokeVotedWrap.hidden = false;
+      inputSmokeEmail?.focus();
       track('vote_more_capacity');
+    });
+
+    smokeEmailForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      smokeEmailError.hidden = true;
+
+      // Bloquear envíos repetidos desde el mismo navegador
+      try {
+        const prev = JSON.parse(localStorage.getItem(SMOKE_KEY) || '{}');
+        if (prev.emailSubmitted) {
+          smokeEmailFeedback.hidden = false;
+          return;
+        }
+      } catch {
+        // ignore
+      }
+
+      // Honeypot: si un bot completa el campo oculto, simular éxito sin enviar nada
+      if (inputSmokeHp && inputSmokeHp.value.trim() !== '') {
+        inputSmokeEmail.disabled = true;
+        btnSmokeEmailSend.disabled = true;
+        smokeEmailFeedback.hidden = false;
+        return;
+      }
+
+      const email = (inputSmokeEmail?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        smokeEmailError.textContent = copy.smokeEmailInvalid;
+        smokeEmailError.hidden = false;
+        return;
+      }
+
+      btnSmokeEmailSend.disabled = true;
+      btnSmokeEmailSend.textContent = copy.smokeEmailSending;
+
+      try {
+        const body = new URLSearchParams();
+        body.append(gformEmailEntry, email);
+
+        await fetch(gformActionUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          },
+          body: body.toString(),
+        });
+
+        try {
+          const prev = JSON.parse(localStorage.getItem(SMOKE_KEY) || '{}');
+          localStorage.setItem(
+            SMOKE_KEY,
+            JSON.stringify({
+              ...prev,
+              voted: true,
+              emailSubmitted: true,
+              emailSubmittedAt: new Date().toISOString(),
+            })
+          );
+        } catch {
+          // ignore
+        }
+
+        inputSmokeEmail.value = '';
+        inputSmokeEmail.disabled = true;
+        btnSmokeEmailSend.textContent = copy.smokeEmailSend;
+        smokeEmailFeedback.hidden = false;
+        // Nunca enviar el email a Analytics (solo el evento booleano)
+        track('waitlist_signup');
+      } catch {
+        btnSmokeEmailSend.disabled = false;
+        btnSmokeEmailSend.textContent = copy.smokeEmailSend;
+        smokeEmailError.textContent = copy.smokeEmailError;
+        smokeEmailError.hidden = false;
+      }
     });
 
     // ── RESPALDO SIN SERVIDOR (#backup=...) ──
@@ -1718,6 +1847,10 @@ const copy = isEn ? {
     gap: 0.45rem;
   }
 
+  .smoke-email-wrap[hidden] {
+    display: none;
+  }
+
   .smoke-voted-msg {
     font-family: var(--font-mono);
     font-size: 0.76rem;
@@ -1727,6 +1860,12 @@ const copy = isEn ? {
     font-family: var(--font-body);
     font-size: 0.82rem;
     color: var(--text-heading);
+  }
+
+  .smoke-email-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
   }
 
   .smoke-email-row {
@@ -1739,6 +1878,15 @@ const copy = isEn ? {
     flex: 1;
     min-width: 180px;
     background-color: #ffffff;
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* ── Respaldo sin servidor ── */
@@ -1759,11 +1907,6 @@ const copy = isEn ? {
 
   .manual-error {
     margin-bottom: 0.65rem;
-  }
-
-  .smoke-mailto {
-    align-self: flex-start;
-    margin-top: 0.25rem;
   }
 
   @media (max-width: 600px) {
