@@ -1,0 +1,49 @@
+---
+// src/components/Analytics.astro
+// Integración opcional y privacy-first para GA4 y/o Cloudflare Web Analytics.
+// Se activa automáticamente al definir PUBLIC_GA_MEASUREMENT_ID y/o PUBLIC_CF_ANALYTICS_TOKEN.
+const gaId = (import.meta.env.PUBLIC_GA_MEASUREMENT_ID || '').trim();
+const cfToken = (import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN || '').trim();
+---
+
+{/* Helper global unificado para trackear eventos de producto sin PII */}
+<script is:inline>
+  window.cuoteandoTrack = function (eventName, params) {
+    try {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, params || {});
+      }
+    } catch {
+      // Silenciar fallos de bloqueadores de scripts
+    }
+  };
+</script>
+
+{/* Google Analytics 4 (configuración privacy-first: sin señales publicitarias ni personalización) */}
+{gaId && (
+  <>
+    <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}></script>
+    <script is:inline define:vars={{ gaId }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        window.dataLayer.push(arguments);
+      }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', gaId, {
+        anonymize_ip: true,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
+    </script>
+  </>
+)}
+
+{/* Cloudflare Web Analytics (sin cookies) */}
+{cfToken && (
+  <script
+    defer
+    src="https://static.cloudflareinsights.com/beacon.min.js"
+    data-cf-beacon={JSON.stringify({ token: cfToken })}
+  ></script>
+)}

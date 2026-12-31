@@ -30,12 +30,14 @@ const copy = isEn ? {
   instPriceLabel: '2. Installments price ($):',
   modeTotal: '[ TOTAL AMOUNT ]',
   modeEach: '[ EACH INSTALLMENT ]',
+  modeAriaLabel: 'Installment input mode',
   instTotalPlaceholder: 'E.g.: 120000',
   instEachPlaceholder: 'E.g.: 20000',
   instCountLabel: '3. Number of installments:',
   otherBtn: 'Other',
   otherPlaceholder: 'Qty',
   inflationLabel: '4. Estimated monthly inflation (%):',
+  inflationPresetAriaLabel: 'Monthly inflation presets',
   inflationPlaceholder: '5',
   calcBtn: '[ RUN CALCULATION ]',
   errorMissing: '[!] ERROR: Enter valid amounts greater than 0 for cash price, installments, and number of payments.',
@@ -70,6 +72,7 @@ const copy = isEn ? {
   manualTotalInstLabel: 'Total installments:',
   manualSaveBtn: '[ SAVE ]',
   manualCancelBtn: '[ CANCEL ]',
+  manualError: '[!] ERROR: Enter a valid item name, monthly installment (> 0), and number of payments.',
   monthlyTotalLabel: 'TOTAL TO PAY THIS MONTH:',
   paidBtn: '[ +1 PAID INSTALLMENT ]',
   completedTag: '[ COMPLETED ]',
@@ -83,10 +86,7 @@ const copy = isEn ? {
   smokeText: 'This web version supports up to 3 active purchases simultaneously. Do you need to track more purchases or receive alerts before each closing date?',
   smokeVoteBtn: '[ VOTE FOR MORE CAPACITY + ]',
   smokeVotedTitle: '[ VOTE REGISTERED — THANK YOU [OK] ]',
-  smokeEmailPrompt: 'Leave your email if you want to be notified when we expand this feature:',
-  smokeEmailPlaceholder: 'your@email.com',
-  smokeEmailSend: '[ SAVE NOTIFICATION ]',
-  smokeEmailSaved: '[ EMAIL REGISTERED LOCALLY — THANK YOU [OK] ]',
+  smokeVotedSub: 'Your vote helps us prioritize expanding local capacity and adding reminders in future versions.',
 } : {
   boot1: 'TJAL PRODUCCIONES',
   bootCopy: 'Copyright 2026 TJAL Producciones. All rights reserved.',
@@ -108,12 +108,14 @@ const copy = isEn ? {
   instPriceLabel: '2. Precio total en cuotas ($):',
   modeTotal: '[ MONTO TOTAL ]',
   modeEach: '[ VALOR DE CADA CUOTA ]',
+  modeAriaLabel: 'Modo de ingreso de cuotas',
   instTotalPlaceholder: 'Ej: 120000',
   instEachPlaceholder: 'Ej: 20000',
   instCountLabel: '3. Cantidad de cuotas:',
   otherBtn: 'Otro',
   otherPlaceholder: 'Cant.',
   inflationLabel: '4. Inflación mensual estimada (%):',
+  inflationPresetAriaLabel: 'Presets de inflación mensual',
   inflationPlaceholder: '5',
   calcBtn: '[ EJECUTAR CÁLCULO ]',
   errorMissing: '[!] ERROR: Ingresá montos válidos mayores a 0 para precio de contado, cuotas y cantidad de pagos.',
@@ -148,6 +150,7 @@ const copy = isEn ? {
   manualTotalInstLabel: 'Total de cuotas:',
   manualSaveBtn: '[ GUARDAR ]',
   manualCancelBtn: '[ CANCELAR ]',
+  manualError: '[!] ERROR: Completá un nombre, valor de cuota (> 0) y cantidad de cuotas válidos.',
   monthlyTotalLabel: 'TOTAL A PAGAR ESTE MES:',
   paidBtn: '[ +1 CUOTA PAGADA ]',
   completedTag: '[ COMPLETADA ]',
@@ -161,10 +164,7 @@ const copy = isEn ? {
   smokeText: 'Esta versión web admite hasta 3 compras activas simultáneamente. ¿Necesitás gestionar más compras o recibir avisos antes de cada cierre?',
   smokeVoteBtn: '[ VOTAR POR MÁS CAPACIDAD + ]',
   smokeVotedTitle: '[ VOTO REGISTRADO — GRACIAS [OK] ]',
-  smokeEmailPrompt: 'Dejanos tu correo si querés enterarte cuando ampliemos esta función:',
-  smokeEmailPlaceholder: 'tu@correo.com',
-  smokeEmailSend: '[ GUARDAR AVISO ]',
-  smokeEmailSaved: '[ CORREO REGISTRADO — GRACIAS [OK] ]',
+  smokeVotedSub: 'Tu voto nos ayuda a priorizar la ampliación de capacidad y los recordatorios en próximas versiones.',
 };
 ---
 
@@ -241,7 +241,7 @@ const copy = isEn ? {
           <label for="input-installments-amount" id="label-inst-amount" class="form-label">
             {copy.instPriceLabel}
           </label>
-          <div class="mode-toggle" role="group" aria-label="Modo de ingreso de cuotas">
+          <div class="mode-toggle" role="group" aria-label={copy.modeAriaLabel}>
             <button type="button" id="btn-mode-total" class="tag-btn active" data-mode="total">
               {copy.modeTotal}
             </button>
@@ -296,7 +296,7 @@ const copy = isEn ? {
       <div class="form-group">
         <div class="label-row">
           <label for="input-inflation" class="form-label">{copy.inflationLabel}</label>
-          <div class="preset-row" role="group" aria-label="Presets de inflación mensual">
+          <div class="preset-row" role="group" aria-label={copy.inflationPresetAriaLabel}>
             <button type="button" class="tag-btn inflation-preset" data-inf="3">[ 3% ]</button>
             <button type="button" class="tag-btn inflation-preset active" data-inf="5">[ 5% ]</button>
             <button type="button" class="tag-btn inflation-preset" data-inf="8">[ 8% ]</button>
@@ -405,21 +405,9 @@ const copy = isEn ? {
           {copy.smokeVoteBtn}
         </button>
       </div>
-      <div id="smoke-email-wrap" class="smoke-email-wrap" hidden>
+      <div id="smoke-voted-wrap" class="smoke-email-wrap" hidden>
         <p class="smoke-voted-msg ok">{copy.smokeVotedTitle}</p>
-        <label for="input-smoke-email" class="smoke-email-label">{copy.smokeEmailPrompt}</label>
-        <div class="smoke-email-row">
-          <input
-            type="email"
-            id="input-smoke-email"
-            class="terminal-input"
-            placeholder={copy.smokeEmailPlaceholder}
-          />
-          <button type="button" class="btn-outline" id="btn-smoke-email-send">
-            {copy.smokeEmailSend}
-          </button>
-        </div>
-        <p id="smoke-email-feedback" class="console-feedback ok" hidden>{copy.smokeEmailSaved}</p>
+        <p class="smoke-email-label">{copy.smokeVotedSub}</p>
       </div>
     </div>
 
@@ -455,6 +443,7 @@ const copy = isEn ? {
           <input type="number" id="manual-total-inst" class="terminal-input" placeholder="6" min="1" max="120" step="1" value="6" required />
         </div>
       </div>
+      <p id="manual-error" class="sim-error manual-error" role="alert" hidden>{copy.manualError}</p>
       <div class="manual-actions">
         <button type="submit" class="btn-outline" id="btn-manual-save">{copy.manualSaveBtn}</button>
         <button type="button" class="tag-btn" id="btn-manual-cancel">{copy.manualCancelBtn}</button>
@@ -479,6 +468,19 @@ const copy = isEn ? {
     const STORAGE_KEY = 'cuoteando_purchases_v1';
     const SMOKE_KEY = 'cuoteando_capacity_vote_v1';
     const MAX_SLOTS = 3;
+    const LANG = isEn ? 'en' : 'es';
+
+    const track = (eventName, params = {}) => {
+      if (typeof window.cuoteandoTrack === 'function') {
+        window.cuoteandoTrack(eventName, { lang: LANG, ...params });
+      }
+    };
+
+    // Si el usuario entra directo a un ancla (#simulador, #mis-compras, #backup=...),
+    // saltamos el delay de arranque para mostrar la interfaz de inmediato.
+    if (window.location.hash) {
+      document.documentElement.classList.add('skip-boot');
+    }
 
     // Estado del simulador
     let inputMode = 'total'; // 'total' | 'each'
@@ -527,6 +529,7 @@ const copy = isEn ? {
     const manualName = document.getElementById('manual-name');
     const manualAmount = document.getElementById('manual-amount');
     const manualTotalInst = document.getElementById('manual-total-inst');
+    const manualError = document.getElementById('manual-error');
     const btnManualCancel = document.getElementById('btn-manual-cancel');
     const btnGenerateBackup = document.getElementById('btn-generate-backup');
     const backupFeedback = document.getElementById('backup-feedback');
@@ -535,10 +538,7 @@ const copy = isEn ? {
     const smokeAlert = document.getElementById('smoke-test-alert');
     const smokeVoteWrap = document.getElementById('smoke-vote-wrap');
     const btnSmokeVote = document.getElementById('btn-smoke-vote');
-    const smokeEmailWrap = document.getElementById('smoke-email-wrap');
-    const inputSmokeEmail = document.getElementById('input-smoke-email');
-    const btnSmokeEmailSend = document.getElementById('btn-smoke-email-send');
-    const smokeEmailFeedback = document.getElementById('smoke-email-feedback');
+    const smokeVotedWrap = document.getElementById('smoke-voted-wrap');
 
     // Formateador de moneda
     const fmtCurrency = (num) => {
@@ -732,6 +732,13 @@ const copy = isEn ? {
 
       veredictoSection.hidden = false;
       veredictoSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      track('simulator_calculate', {
+        verdict: verdictType,
+        installments: n,
+        input_mode: inputMode,
+        inflation_rate: infPct,
+      });
     });
 
     // Flash de confirmación en consola
@@ -748,9 +755,12 @@ const copy = isEn ? {
     btnCopyWhatsapp?.addEventListener('click', async () => {
       if (!lastCalculation) return;
       const c = lastCalculation;
-      const verdictText = c.verdictType === 'installments'
-        ? (isEn ? 'BETTER IN INSTALLMENTS ✅' : 'CONVIENE EN CUOTAS ✅')
-        : (isEn ? 'BETTER IN CASH 💵' : 'CONVIENE AL CONTADO 💵');
+      const verdictText =
+        c.verdictType === 'installments'
+          ? (isEn ? 'BETTER IN INSTALLMENTS ✅' : 'CONVIENE EN CUOTAS ✅')
+          : c.verdictType === 'cash'
+            ? (isEn ? 'BETTER IN CASH 💵' : 'CONVIENE AL CONTADO 💵')
+            : (isEn ? 'TECHNICAL TIE ⚖️' : 'EMPATE TÉCNICO ⚖️');
 
       const siteUrl = window.location.origin + window.location.pathname;
       const lines = isEn ? [
@@ -789,6 +799,7 @@ const copy = isEn ? {
         document.body.removeChild(ta);
         showFeedback(resultFeedback, copy.copiedMsg);
       }
+      track('copy_whatsapp', { verdict: c.verdictType });
     });
 
     // ── GESTOR LOCAL DE COMPRAS (LocalStorage + Respaldo URL + Smoke Test) ──
@@ -885,8 +896,10 @@ const copy = isEn ? {
           const target = current.find((p) => String(p.id) === String(id));
           if (target && target.paid < target.total) {
             target.paid += 1;
+            const completed = target.paid >= target.total;
             savePurchases(current);
             renderPurchases();
+            track('installment_paid', { completed });
           }
         });
       });
@@ -897,31 +910,52 @@ const copy = isEn ? {
           const current = loadPurchases().filter((p) => String(p.id) !== String(id));
           savePurchases(current);
           renderPurchases();
+          track('purchase_delete', { slots_used: current.length });
         });
       });
     };
 
-    const triggerSmokeTest = () => {
-      smokeAlert.hidden = false;
-      smokeAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const syncSmokeState = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SMOKE_KEY) || '{}');
+        if (saved.voted) {
+          smokeVoteWrap.hidden = true;
+          smokeVotedWrap.hidden = false;
+        }
+      } catch {
+        // ignore
+      }
     };
 
-    const tryAddPurchase = ({ name, monthly, total }) => {
+    const triggerSmokeTest = (source = 'simulator') => {
+      syncSmokeState();
+      smokeAlert.hidden = false;
+      smokeAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      track('slots_limit_reached', { source });
+    };
+
+    const tryAddPurchase = ({ name, monthly, total, source = 'simulator' }) => {
       const current = loadPurchases();
       if (current.length >= MAX_SLOTS) {
-        triggerSmokeTest();
+        triggerSmokeTest(source);
         return false;
       }
+      const totalInt = Math.max(1, parseInt(total, 10) || 1);
       const newPurchase = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
         name: (name || '').trim() || (isEn ? 'Purchase' : 'Compra'),
         monthly: Math.round(Number(monthly) || 0),
-        paid: 1,
-        total: Math.max(1, parseInt(total, 10) || 1),
+        paid: 0,
+        total: totalInt,
       };
       current.push(newPurchase);
       savePurchases(current);
       renderPurchases();
+      track('purchase_save', {
+        source,
+        installments: totalInt,
+        slots_used: current.length,
+      });
       return true;
     };
 
@@ -933,6 +967,7 @@ const copy = isEn ? {
         name: customName || lastCalculation.name,
         monthly: lastCalculation.monthlyQuota,
         total: lastCalculation.n,
+        source: 'simulator',
       });
       if (added) {
         showFeedback(resultFeedback, copy.savedMsg);
@@ -944,9 +979,10 @@ const copy = isEn ? {
     btnToggleManual?.addEventListener('click', () => {
       const current = loadPurchases();
       if (current.length >= MAX_SLOTS && manualForm.hidden) {
-        triggerSmokeTest();
+        triggerSmokeTest('manual');
         return;
       }
+      manualError.hidden = true;
       manualForm.hidden = !manualForm.hidden;
       if (!manualForm.hidden) {
         manualName.focus();
@@ -954,18 +990,21 @@ const copy = isEn ? {
     });
 
     btnManualCancel?.addEventListener('click', () => {
+      manualError.hidden = true;
       manualForm.hidden = true;
     });
 
     manualForm?.addEventListener('submit', (e) => {
       e.preventDefault();
+      manualError.hidden = true;
       const name = manualName.value.trim();
       const monthly = parseFloat(manualAmount.value);
       const total = parseInt(manualTotalInst.value, 10);
       if (!name || isNaN(monthly) || monthly <= 0 || isNaN(total) || total < 1) {
+        manualError.hidden = false;
         return;
       }
-      const added = tryAddPurchase({ name, monthly, total });
+      const added = tryAddPurchase({ name, monthly, total, source: 'manual' });
       if (added) {
         manualForm.reset();
         manualTotalInst.value = '6';
@@ -973,7 +1012,7 @@ const copy = isEn ? {
       }
     });
 
-    // Smoke Test: Votar por más capacidad + Email opcional
+    // Smoke Test: Votar por más capacidad (trackeado en Analytics)
     btnSmokeVote?.addEventListener('click', () => {
       try {
         const prev = JSON.parse(localStorage.getItem(SMOKE_KEY) || '{}');
@@ -990,29 +1029,8 @@ const copy = isEn ? {
         // ignore
       }
       smokeVoteWrap.hidden = true;
-      smokeEmailWrap.hidden = false;
-      inputSmokeEmail?.focus();
-    });
-
-    btnSmokeEmailSend?.addEventListener('click', () => {
-      const email = (inputSmokeEmail?.value || '').trim();
-      if (!email || !email.includes('@')) return;
-      try {
-        const prev = JSON.parse(localStorage.getItem(SMOKE_KEY) || '{}');
-        localStorage.setItem(
-          SMOKE_KEY,
-          JSON.stringify({
-            ...prev,
-            email,
-            emailSavedAt: new Date().toISOString(),
-          })
-        );
-      } catch {
-        // ignore
-      }
-      smokeEmailFeedback.hidden = false;
-      inputSmokeEmail.disabled = true;
-      btnSmokeEmailSend.disabled = true;
+      smokeVotedWrap.hidden = false;
+      track('vote_more_capacity');
     });
 
     // ── RESPALDO SIN SERVIDOR (#backup=...) ──
@@ -1049,6 +1067,7 @@ const copy = isEn ? {
         document.body.removeChild(ta);
       }
       showFeedback(backupFeedback, copy.backupCopied);
+      track('backup_generate', { purchases_count: current.length });
     });
 
     const checkAndRestoreBackupFromUrl = () => {
@@ -1058,16 +1077,24 @@ const copy = isEn ? {
       try {
         const restored = decodeBackup(encoded);
         if (Array.isArray(restored)) {
-          const sanitized = restored.slice(0, MAX_SLOTS).map((item, idx) => ({
-            id: String(item.id || `restored-${idx}-${Date.now()}`),
-            name: String(item.name || 'Compra').slice(0, 50),
-            monthly: Math.max(0, Math.round(Number(item.monthly) || 0)),
-            paid: Math.max(0, parseInt(item.paid, 10) || 1),
-            total: Math.max(1, parseInt(item.total, 10) || 1),
-          }));
+          const sanitized = restored.slice(0, MAX_SLOTS).map((item, idx) => {
+            const total = Math.max(1, parseInt(item.total, 10) || 1);
+            const parsedPaid = parseInt(item.paid, 10);
+            const paid = Number.isNaN(parsedPaid)
+              ? 0
+              : Math.min(total, Math.max(0, parsedPaid));
+            return {
+              id: String(item.id || `restored-${idx}-${Date.now()}`),
+              name: String(item.name || (isEn ? 'Purchase' : 'Compra')).slice(0, 50),
+              monthly: Math.max(0, Math.round(Number(item.monthly) || 0)),
+              paid,
+              total,
+            };
+          });
           savePurchases(sanitized);
           history.replaceState(null, '', window.location.pathname + window.location.search);
           showFeedback(backupFeedback, copy.backupRestored);
+          track('backup_restore', { purchases_count: sanitized.length });
         }
       } catch {
         // invalid backup hash
@@ -1076,6 +1103,7 @@ const copy = isEn ? {
 
     // Inicializar al cargar
     checkAndRestoreBackupFromUrl();
+    syncSmokeState();
     renderPurchases();
   })();
 </script>
@@ -1166,6 +1194,25 @@ const copy = isEn ? {
   #mis-compras {
     opacity: 0;
     animation: fadeIn 0.5s ease 2.1s forwards;
+  }
+
+  /* Saltar animación si llega con hash (#simulador, #mis-compras, #backup=...) o prefiere menos movimiento */
+  :global(html.skip-boot) .boot-line,
+  :global(html.skip-boot) .hero-title-block,
+  :global(html.skip-boot) #simulador,
+  :global(html.skip-boot) #mis-compras {
+    opacity: 1;
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .boot-line,
+    .hero-title-block,
+    #simulador,
+    #mis-compras {
+      opacity: 1;
+      animation: none;
+    }
   }
 
   .section-heading {
@@ -1708,6 +1755,15 @@ const copy = isEn ? {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--text-muted);
+  }
+
+  .manual-error {
+    margin-bottom: 0.65rem;
+  }
+
+  .smoke-mailto {
+    align-self: flex-start;
+    margin-top: 0.25rem;
   }
 
   @media (max-width: 600px) {

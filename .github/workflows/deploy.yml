@@ -1,8 +1,7 @@
-name: Deploy to GitHub Pages
+name: Deploy to GitHub Pages (Manual Legacy)
 
+# Deshabilitado el trigger automático en push: el despliegue principal corre en Cloudflare Pages.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

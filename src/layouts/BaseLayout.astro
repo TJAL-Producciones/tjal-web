@@ -1,15 +1,17 @@
 ---
 // src/layouts/BaseLayout.astro
 import '../styles/global.css';
+import Analytics from '../components/Analytics.astro';
 import { useTranslations, type Lang } from '../i18n/translations';
 
 interface Props {
   title: string;
   description?: string;
   lang?: Lang;
-  canonicalPath?: string;  // e.g. '/' or '/privacidad' or '/app'
+  canonicalPath?: string;  // e.g. '/' or '/privacidad/' or '/app/'
   alternatePath?: string;  // ruta explícita en el otro idioma
   variant?: 'web' | 'app';
+  noindex?: boolean;
 }
 
 const {
@@ -19,8 +21,10 @@ const {
   canonicalPath = '/',
   alternatePath,
   variant = 'web',
+  noindex = false,
 } = Astro.props;
 
+const isEn = lang === 'en';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 // Normalize canonical paths for ES and EN
@@ -34,17 +38,19 @@ const enPath = `${base}/en${cleanCanonical === '/' ? '/' : cleanCanonical}`;
 const t = useTranslations(lang);
 
 // Nav links per lang
-const homeUrl = lang === 'en' ? `${base}/en/` : `${base}/`;
-const appHomeUrl = lang === 'en' ? `${base}/en/app/` : `${base}/app/`;
-const privUrl = lang === 'en' ? `${base}/en/privacy/` : `${base}/privacidad/`;
+const homeUrl = isEn ? `${base}/en/` : `${base}/`;
+const appHomeUrl = isEn ? `${base}/en/app/` : `${base}/app/`;
+const privUrl = isEn ? `${base}/en/privacy/` : `${base}/privacidad/`;
 const simUrl  = `${homeUrl}#simulador`;
 const comprasUrl = `${homeUrl}#mis-compras`;
 
 // Language toggle URLs
-const esUrl = lang === 'es' ? esPath : (alternatePath ?? esPath);
-const enUrl = lang === 'en' ? enPath : (alternatePath ?? enPath);
+const esUrl = !isEn ? esPath : (alternatePath ?? esPath);
+const enUrl = isEn ? enPath : (alternatePath ?? enPath);
 
-const siteOrigin = Astro.site ? Astro.site.origin : 'https://tjal-producciones.github.io';
+const siteOrigin = Astro.site ? Astro.site.origin : 'https://cuoteando.pages.dev';
+const canonicalUrl = `${siteOrigin}${isEn ? enPath : esPath}`;
+const ogImageUrl = `${siteOrigin}${base}/og-image.png`;
 ---
 
 <!doctype html>
@@ -56,31 +62,57 @@ const siteOrigin = Astro.site ? Astro.site.origin : 'https://tjal-producciones.g
     <meta name="generator" content={Astro.generator} />
     <title>{title} — Cuoteando | TJAL Producciones</title>
     <meta name="description" content={description} />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
+
+    <!-- Fonts (solo Space Mono + Inter, carga no bloqueante) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+    />
 
     <!-- Canonical & hreflang -->
-    <link rel="canonical" href={`${siteOrigin}${lang === 'en' ? enPath : esPath}`} />
+    <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="es" href={`${siteOrigin}${esUrl}`} />
     <link rel="alternate" hreflang="en" href={`${siteOrigin}${enUrl}`} />
+    <link rel="alternate" hreflang="x-default" href={`${siteOrigin}${esUrl}`} />
 
     <!-- Favicons -->
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="icon" href={`${base}/favicon.ico`} />
 
-    <!-- Open Graph -->
-    <meta property="og:title"       content={`${title} — Cuoteando`} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type"        content="website" />
-    <meta property="og:locale"      content={lang === 'es' ? 'es_AR' : 'en_US'} />
+    <!-- Open Graph / WhatsApp / Social -->
+    <meta property="og:title"        content={`${title} — Cuoteando`} />
+    <meta property="og:description"  content={description} />
+    <meta property="og:type"         content="website" />
+    <meta property="og:url"          content={canonicalUrl} />
+    <meta property="og:site_name"    content="Cuoteando" />
+    <meta property="og:locale"       content={isEn ? 'en_US' : 'es_AR'} />
+    <meta property="og:image"        content={ogImageUrl} />
+    <meta property="og:image:width"  content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt"    content="Cuoteando — Simulador de cuotas vs contado frente a la inflación" />
+    <meta name="twitter:card"        content="summary_large_image" />
+    <meta name="twitter:title"       content={`${title} — Cuoteando`} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image"       content={ogImageUrl} />
+
+    <!-- Analytics (opcional vía variables de entorno) -->
+    <Analytics />
   </head>
 
   <body>
     <!-- ░░ HEADER ░░ -->
     <header class="site-header" role="banner">
       <div class="header-inner">
-        <a href={variant === 'app' ? appHomeUrl : homeUrl} class="brand" aria-label="Cuoteando — Inicio">CUOTEANDO</a>
+        <a
+          href={variant === 'app' ? appHomeUrl : homeUrl}
+          class="brand"
+          aria-label={isEn ? 'Cuoteando — Home' : 'Cuoteando — Inicio'}
+        >CUOTEANDO</a>
 
-        <nav class="site-nav" aria-label="Navegación principal">
+        <nav class="site-nav" aria-label={isEn ? 'Main navigation' : 'Navegación principal'}>
           {variant === 'web' ? (
             <>
               <a href={simUrl}>
@@ -111,15 +143,15 @@ const siteOrigin = Astro.site ? Astro.site.origin : 'https://tjal-producciones.g
           )}
 
           <!-- Language Switcher ES / EN -->
-          <div class="lang-switcher" role="navigation" aria-label="Cambiar idioma / Change language">
+          <div class="lang-switcher" role="navigation" aria-label={isEn ? 'Change language' : 'Cambiar idioma'}>
             <a href={esUrl}
-               class={lang === 'es' ? 'current' : ''}
+               class={!isEn ? 'current' : ''}
                aria-label="Cambiar a Español">
               ES
             </a>
             <span aria-hidden="true">/</span>
             <a href={enUrl}
-               class={lang === 'en' ? 'current' : ''}
+               class={isEn ? 'current' : ''}
                aria-label="Switch to English">
               EN
             </a>

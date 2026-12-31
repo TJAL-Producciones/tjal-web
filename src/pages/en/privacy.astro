@@ -50,12 +50,12 @@ const contact = 'tjalproducciones@gmail.com';
       <p>
         In the web version of Cuoteando, all cash vs. installment calculations and records saved in
         the <em>"My Purchases"</em> section are processed and stored <strong>exclusively in your
-        browser's local memory (`LocalStorage`)</strong>. No amounts, item names, or financial
+        browser's local memory (<code>LocalStorage</code>)</strong>. No amounts, item names, or financial
         calculations are ever transmitted to TJAL Producciones servers.
       </p>
       <p>
         When you use the <strong>Generate Backup Link</strong> feature, your active purchases are
-        encoded directly into the URL hash fragment (`#backup=...`) on your own device so you can
+        encoded directly into the URL hash fragment (<code>#backup=...</code>) on your own device so you can
         bookmark or restore your state across devices without creating an account or storing data on
         external databases.
       </p>
@@ -67,21 +67,28 @@ const contact = 'tjalproducciones@gmail.com';
         any TJAL Producciones server.
       </p>
 
-      <h3 class="subsec-title">1.3 Usage and diagnostic data (Mobile Application)</h3>
+      <h3 class="subsec-title">1.3 Usage and diagnostic data (Web &amp; Mobile Application)</h3>
       <p>
-        In the mobile application we use the following Google third-party services to improve
-        stability and user experience:
+        To understand how Cuoteando is used and improve stability and user experience, we may use
+        the following aggregated analytics and diagnostic services:
       </p>
       <ul class="retro-list">
         <li>
           <span class="marker" aria-hidden="true">[►]</span>
-          <span><strong>Firebase Analytics:</strong> collects anonymous usage data such as screens
+          <span><strong>Web Analytics (Google Analytics 4 / Cloudflare Web Analytics):</strong> collects
+          anonymous, aggregated navigation and general interaction metrics (such as running a
+          calculation, using backup, or selected language), with ad personalization disabled.
+          Financial amounts, item names, and email addresses are <strong>never</strong> sent.</span>
+        </li>
+        <li>
+          <span class="marker" aria-hidden="true">[►]</span>
+          <span><strong>Firebase Analytics (Mobile App):</strong> collects anonymous usage data such as screens
           visited, session duration, and interaction events. Does not include personally
           identifiable information.</span>
         </li>
         <li>
           <span class="marker" aria-hidden="true">[►]</span>
-          <span><strong>Firebase Crashlytics:</strong> collects error and crash reports (device type,
+          <span><strong>Firebase Crashlytics (Mobile App):</strong> collects error and crash reports (device type,
           OS version, stack trace) to help us fix issues. Does not include personal data.</span>
         </li>
       </ul>
@@ -109,7 +116,7 @@ const contact = 'tjalproducciones@gmail.com';
       <h2 id="security-heading" class="sec-title">2. ACCESS AND SECURITY</h2>
       <p>
         In the Web Tool, persistence relies strictly on your browser's local storage; you can delete
-        your saved purchases at any time directly from the interface (`[ X ]`) or by clearing site
+        your saved purchases at any time directly from the interface (<code>[ X ]</code>) or by clearing site
         data in your browser settings.
       </p>
       <p>
@@ -147,8 +154,17 @@ const contact = 'tjalproducciones@gmail.com';
         <li>
           <span class="marker" aria-hidden="true">[►]</span>
           <span>
-            <strong>Cloudflare Pages</strong> (Static hosting for the Web Tool) —
+            <strong>Cloudflare Pages &amp; Web Analytics</strong> (Static hosting &amp; cookie-free web metrics) —
             <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">
+              Privacy Policy ↗
+            </a>
+          </span>
+        </li>
+        <li>
+          <span class="marker" aria-hidden="true">[►]</span>
+          <span>
+            <strong>Google Analytics 4</strong> (Aggregated web tool analytics) —
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
               Privacy Policy ↗
             </a>
           </span>
@@ -178,7 +194,7 @@ const contact = 'tjalproducciones@gmail.com';
     <section class="privacy-section" aria-labelledby="retention-heading">
       <h2 id="retention-heading" class="sec-title">5. DATA RETENTION</h2>
       <p>
-        Data you save in Cuoteando (both in your web browser's `LocalStorage` and in the mobile App's
+        Data you save in Cuoteando (both in your web browser's <code>LocalStorage</code> and in the mobile App's
         internal storage) remains solely on your device until you choose to delete it, clear browser
         data, or uninstall the application. TJAL Producciones does not retain copies of your financial
         or personal information.
