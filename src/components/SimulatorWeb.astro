@@ -43,7 +43,7 @@ const copy = isEn ? {
   inflationPresetAriaLabel: 'Monthly inflation presets',
   inflationPlaceholder: '5',
   calcBtn: '[ RUN CALCULATION ]',
-  errorMissing: '[!] ERROR: Enter valid amounts greater than 0 for cash price, installments, and number of payments.',
+  errorMissing: '[!] ERROR: Enter valid values (amounts up to $99,999,999,999, 1–120 installments, 0–200% inflation).',
 
   resBoxTitle: 'DIAGNOSTICS',
   resCmd: 'RESULTADO.LOG',
@@ -75,7 +75,7 @@ const copy = isEn ? {
   manualTotalInstLabel: 'Total installments:',
   manualSaveBtn: '[ SAVE ]',
   manualCancelBtn: '[ CANCEL ]',
-  manualError: '[!] ERROR: Enter a valid item name, monthly installment (> 0), and number of payments.',
+  manualError: '[!] ERROR: Enter a valid name, monthly installment (up to $99,999,999,999), and 1–120 installments.',
   monthlyTotalLabel: 'TOTAL TO PAY THIS MONTH:',
   paidBtn: '[ +1 PAID INSTALLMENT ]',
   completedTag: '[ COMPLETED ]',
@@ -127,7 +127,7 @@ const copy = isEn ? {
   inflationPresetAriaLabel: 'Presets de inflación mensual',
   inflationPlaceholder: '5',
   calcBtn: '[ EJECUTAR CÁLCULO ]',
-  errorMissing: '[!] ERROR: Ingresá montos válidos mayores a 0 para precio de contado, cuotas y cantidad de pagos.',
+  errorMissing: '[!] ERROR: Ingresá valores válidos (montos hasta $99.999.999.999, 1 a 120 cuotas e inflación de 0% a 200%).',
 
   resBoxTitle: 'DIAGNÓSTICO',
   resCmd: 'RESULTADO.LOG',
@@ -159,7 +159,7 @@ const copy = isEn ? {
   manualTotalInstLabel: 'Total de cuotas:',
   manualSaveBtn: '[ GUARDAR ]',
   manualCancelBtn: '[ CANCELAR ]',
-  manualError: '[!] ERROR: Completá un nombre, valor de cuota (> 0) y cantidad de cuotas válidos.',
+  manualError: '[!] ERROR: Completá un nombre, valor de cuota (hasta $99.999.999.999) y entre 1 y 120 cuotas.',
   monthlyTotalLabel: 'TOTAL A PAGAR ESTE MES:',
   paidBtn: '[ +1 CUOTA PAGADA ]',
   completedTag: '[ COMPLETADA ]',
@@ -243,7 +243,8 @@ const copy = isEn ? {
             class="terminal-input with-prefix"
             placeholder={copy.cashPricePlaceholder}
             inputmode="decimal"
-            min="0"
+            min="1"
+            max="99999999999"
             step="any"
             required
           />
@@ -273,7 +274,8 @@ const copy = isEn ? {
             class="terminal-input with-prefix"
             placeholder={copy.instTotalPlaceholder}
             inputmode="decimal"
-            min="0"
+            min="1"
+            max="99999999999"
             step="any"
             required
           />
@@ -441,6 +443,7 @@ const copy = isEn ? {
               class="terminal-input"
               placeholder={copy.smokeEmailPlaceholder}
               autocomplete="email"
+              maxlength="120"
               required
             />
             <button type="submit" class="btn-outline" id="btn-smoke-email-send">
@@ -478,7 +481,7 @@ const copy = isEn ? {
         </div>
         <div>
           <label for="manual-amount" class="form-label">{copy.manualAmountLabel}</label>
-          <input type="number" id="manual-amount" class="terminal-input" placeholder="20000" min="1" step="any" required />
+          <input type="number" id="manual-amount" class="terminal-input" placeholder="20000" min="1" max="99999999999" step="any" required />
         </div>
         <div>
           <label for="manual-total-inst" class="form-label">{copy.manualTotalInstLabel}</label>
@@ -510,6 +513,9 @@ const copy = isEn ? {
     const STORAGE_KEY = 'cuoteando_purchases_v1';
     const SMOKE_KEY = 'cuoteando_capacity_vote_v1';
     const MAX_SLOTS = 3;
+    const MAX_AMOUNT = 99999999999; // 11 dígitos ($99.999.999.999)
+    const MAX_QUOTAS = 120;
+    const MAX_INFLATION = 200;
     const LANG = isEn ? 'en' : 'es';
 
     const track = (eventName, params = {}) => {
@@ -518,10 +524,10 @@ const copy = isEn ? {
       }
     };
 
-    // Si el usuario entra directo a un ancla (#simulador, #mis-compras, #backup=...),
-    // saltamos el delay de arranque para mostrar la interfaz de inmediato.
-    if (window.location.hash) {
-      document.documentElement.classList.add('skip-boot');
+    // Si el usuario entra directo a #simulador o #mis-compras desde otra página,
+    // mostramos esas tarjetas sin esperar el delay del boot superior.
+    if (window.location.hash === '#simulador' || window.location.hash === '#mis-compras') {
+      document.documentElement.classList.add('skip-cards-delay');
     }
 
     // Estado del simulador
@@ -657,6 +663,48 @@ const copy = isEn ? {
       updateInstallmentPreview();
     });
 
+    // Guardia numérica: impide escribir infinitos dígitos, notación científica (e/E) o valores fuera de rango
+    const attachNumericGuard = (el, { maxDigits, maxDecimals = 2, maxValue, integerOnly = false }) => {
+      if (!el) return;
+      el.addEventListener('keydown', (e) => {
+        const blocked = integerOnly ? ['e', 'E', '+', '-', '.', ','] : ['e', 'E', '+', '-'];
+        if (blocked.includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+      el.addEventListener('input', () => {
+        let raw = el.value;
+        if (!raw) return;
+        raw = raw.replace(',', '.');
+        if (integerOnly) {
+          raw = raw.replace(/\D/g, '').slice(0, maxDigits);
+        } else {
+          const parts = raw.split('.');
+          const intPart = parts[0].replace(/\D/g, '').slice(0, maxDigits);
+          if (parts.length > 1) {
+            const decPart = parts[1].replace(/\D/g, '').slice(0, maxDecimals);
+            raw = `${intPart}.${decPart}`;
+          } else {
+            raw = intPart;
+          }
+        }
+        const num = parseFloat(raw);
+        if (!isNaN(num) && maxValue !== undefined && num > maxValue) {
+          raw = String(maxValue);
+        }
+        if (el.value !== raw) {
+          el.value = raw;
+        }
+      });
+    };
+
+    attachNumericGuard(inputCash, { maxDigits: 11, maxDecimals: 2, maxValue: MAX_AMOUNT });
+    attachNumericGuard(inputInstAmount, { maxDigits: 11, maxDecimals: 2, maxValue: MAX_AMOUNT });
+    attachNumericGuard(inputCustomQuotas, { maxDigits: 3, maxValue: MAX_QUOTAS, integerOnly: true });
+    attachNumericGuard(inputInflation, { maxDigits: 3, maxDecimals: 2, maxValue: MAX_INFLATION });
+    attachNumericGuard(manualAmount, { maxDigits: 11, maxDecimals: 2, maxValue: MAX_AMOUNT });
+    attachNumericGuard(manualTotalInst, { maxDigits: 3, maxValue: MAX_QUOTAS, integerOnly: true });
+
     inputInstAmount?.addEventListener('input', updateInstallmentPreview);
 
     // Botones de cantidad de cuotas
@@ -708,10 +756,10 @@ const copy = isEn ? {
       const infPct = parseFloat(inputInflation.value);
 
       if (
-        isNaN(cashPrice) || cashPrice <= 0 ||
-        isNaN(rawInst) || rawInst <= 0 ||
-        isNaN(n) || n < 1 ||
-        isNaN(infPct) || infPct < 0
+        isNaN(cashPrice) || cashPrice <= 0 || cashPrice > MAX_AMOUNT ||
+        isNaN(rawInst) || rawInst <= 0 || rawInst > MAX_AMOUNT ||
+        isNaN(n) || n < 1 || n > MAX_QUOTAS ||
+        isNaN(infPct) || infPct < 0 || infPct > MAX_INFLATION
       ) {
         simError.hidden = false;
         return;
@@ -1053,7 +1101,11 @@ const copy = isEn ? {
       const name = manualName.value.trim();
       const monthly = parseFloat(manualAmount.value);
       const total = parseInt(manualTotalInst.value, 10);
-      if (!name || isNaN(monthly) || monthly <= 0 || isNaN(total) || total < 1) {
+      if (
+        !name ||
+        isNaN(monthly) || monthly <= 0 || monthly > MAX_AMOUNT ||
+        isNaN(total) || total < 1 || total > MAX_QUOTAS
+      ) {
         manualError.hidden = false;
         return;
       }
@@ -1207,7 +1259,7 @@ const copy = isEn ? {
         const restored = decodeBackup(encoded);
         if (Array.isArray(restored)) {
           const sanitized = restored.slice(0, MAX_SLOTS).map((item, idx) => {
-            const total = Math.max(1, parseInt(item.total, 10) || 1);
+            const total = Math.min(MAX_QUOTAS, Math.max(1, parseInt(item.total, 10) || 1));
             const parsedPaid = parseInt(item.paid, 10);
             const paid = Number.isNaN(parsedPaid)
               ? 0
@@ -1215,7 +1267,7 @@ const copy = isEn ? {
             return {
               id: String(item.id || `restored-${idx}-${Date.now()}`),
               name: String(item.name || (isEn ? 'Purchase' : 'Compra')).slice(0, 50),
-              monthly: Math.max(0, Math.round(Number(item.monthly) || 0)),
+              monthly: Math.min(MAX_AMOUNT, Math.max(0, Math.round(Number(item.monthly) || 0))),
               paid,
               total,
             };
@@ -1278,6 +1330,11 @@ const copy = isEn ? {
     to   { opacity: 1; transform: translateX(0); }
   }
 
+  @keyframes fadeOpacity {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
   .hero-title-block {
     margin-bottom: 0.75rem;
     opacity: 0;
@@ -1325,22 +1382,20 @@ const copy = isEn ? {
     animation: fadeIn 0.5s ease 2.1s forwards;
   }
 
-  /* Saltar animación si llega con hash (#simulador, #mis-compras, #backup=...) o prefiere menos movimiento */
-  :global(html.skip-boot) .boot-line,
-  :global(html.skip-boot) .hero-title-block,
-  :global(html.skip-boot) #simulador,
-  :global(html.skip-boot) #mis-compras {
+  /* Si llega directo a #simulador o #mis-compras, no retrasar las tarjetas */
+  :global(html.skip-cards-delay) #simulador,
+  :global(html.skip-cards-delay) #mis-compras {
     opacity: 1;
     animation: none;
   }
 
+  /* Con "reducir movimiento" activo en el SO: quitar desplazamiento lateral pero mantener aparición paso a paso */
   @media (prefers-reduced-motion: reduce) {
     .boot-line,
     .hero-title-block,
     #simulador,
     #mis-compras {
-      opacity: 1;
-      animation: none;
+      animation-name: fadeOpacity;
     }
   }
 
